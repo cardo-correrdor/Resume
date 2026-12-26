@@ -6,6 +6,7 @@ from conftest import fake_http
 
 from job_monitor.config import Source
 from job_monitor.sources import (
+    Link,
     Posting,
     SourceError,
     canonical_url,
@@ -74,6 +75,24 @@ def test_html_listing_resolves_and_deduplicates_links() -> None:
     url = "https://acme.example/careers"
     [posting] = read(url, {url: httpx2.Response(200, text=page)})
     assert (posting.title, posting.url) == ("One", "https://acme.example/jobs/1")
+
+
+def test_html_listing_recognizes_board_postings_without_claude() -> None:
+    job_id = "0b1c2d3e-0000-4000-8000-123456789abc"
+    urls = [
+        "https://job-boards.greenhouse.io/acme/jobs/1?gh_src=x",
+        f"https://jobs.lever.co/acme/{job_id}",
+        f"https://jobs.ashbyhq.com/acme/{job_id}",
+    ]
+    others = ["https://acme.example/news", "https://job-boards.greenhouse.io/acme"]
+    page = "".join(f'<a href="{url}">Job</a>' for url in [*urls, *others])
+
+    def fail(links: list[Link]) -> list[Link]:
+        raise AssertionError("Claude is not necessary")
+
+    source = Source.model_validate({"name": "Acme", "url": "https://acme.example/careers"})
+    http = fake_http(lambda request: httpx2.Response(200, text=page))
+    assert [posting.url for posting in fetch_postings(source, http, fail)] == urls
 
 
 def test_html_listing_without_postings_is_a_source_error() -> None:

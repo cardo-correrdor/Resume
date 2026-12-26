@@ -1,6 +1,7 @@
 """Loads the settings from the YAML file and the secrets from the environment."""
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -45,10 +46,9 @@ class Config(BaseModel):
         return sources
 
     def wants_title(self, title: str) -> bool:
-        """Apply the title filters. The filters ignore upper and lower case."""
-        lowered = title.lower()
-        is_excluded = any(word.lower() in lowered for word in self.title_exclude)
-        is_included = any(word.lower() in lowered for word in self.title_include)
+        """Apply the title filters."""
+        is_excluded = any(_contains_words(title, words) for words in self.title_exclude)
+        is_included = any(_contains_words(title, words) for words in self.title_include)
         return not is_excluded and (is_included or not self.title_include)
 
 
@@ -62,6 +62,11 @@ class Secrets:
     gmail_app_password: str
     telegram_bot_token: str
     telegram_chat_id: str
+
+
+def _contains_words(title: str, words: str) -> bool:
+    """Compare full words, so "intern" does not find "International". Ignore the case."""
+    return bool(re.search(rf"(?<!\w){re.escape(words)}(?!\w)", title, re.IGNORECASE))
 
 
 def load_config(path: Path) -> Config:

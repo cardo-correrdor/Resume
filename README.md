@@ -59,7 +59,7 @@ This example starts a run at 07:00 from Monday to Friday. The computer must be o
 | URL | Method |
 |---|---|
 | Front page of a Greenhouse, Lever, or Ashby board | The public JSON interface. No Claude call is necessary to read the list. |
-| Careers page or search result page | Claude selects the job links in the HTML. |
+| Careers page or search result page | The monitor finds links to Greenhouse, Lever, and Ashby postings. If there are none, Claude selects the job links. |
 | Page of one posting | The page itself |
 
 These limits apply to HTML pages:

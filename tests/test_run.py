@@ -178,6 +178,16 @@ def test_config_errors_name_the_problem(tmp_path: Path, monkeypatch: pytest.Monk
         load_secrets()
 
 
+def test_title_filters_compare_full_words() -> None:
+    source = {"name": "A", "url": "https://a.example"}
+    settings = {"sources": [source], "title_include": ["C++", "data"], "title_exclude": ["intern"]}
+    config = Config.model_validate(settings)
+    assert config.wants_title("Data Engineer, International")
+    assert config.wants_title("C++ Developer")
+    assert not config.wants_title("Data Intern")
+    assert not config.wants_title("Database Developer")
+
+
 def test_example_config_is_valid() -> None:
     config = load_config(Path(__file__).parent.parent / "config.example.yaml")
     assert config.cv_path.is_absolute()

@@ -18,6 +18,13 @@ from bs4 import BeautifulSoup
 from job_monitor.config import Source
 
 USER_AGENT = "Mozilla/5.0 (compatible; job-monitor/0.1)"
+BOARD_POSTING_URL = re.compile(
+    r"https://("
+    r"(job-)?boards(\.eu)?\.greenhouse\.io/[^/]+/jobs/\d+"
+    r"|jobs(\.eu)?\.lever\.co/[^/]+/[0-9a-f-]{36}"
+    r"|jobs\.ashbyhq\.com/[^/]+/[0-9a-f-]{36}"
+    r")/?([?#].*)?"
+)
 TRACKING_PARAMETERS = {"gh_src", "lever-source", "ref", "source", "src"}
 
 
@@ -173,7 +180,9 @@ def _read_html_listing(
         return [Posting(source=source, title=title, url=url, description=_structured_text(job))]
 
     links = _page_links(soup, url)
-    picked = pick_links(links) if links else []
+    # The URL of a posting on a known board has a fixed form, so Claude is not necessary.
+    board_links = [link for link in links if BOARD_POSTING_URL.fullmatch(link.url)]
+    picked = board_links or (pick_links(links) if links else [])
     if not picked:
         raise SourceError(
             f"found no postings among {len(links)} links. The page possibly needs JavaScript."
