@@ -1,0 +1,11 @@
+views {
+  view index {
+    title 'Context'
+    include *
+  }
+
+  view buildingBlocks of monitor {
+    title 'Building blocks, level 1'
+    include *
+  }
+}

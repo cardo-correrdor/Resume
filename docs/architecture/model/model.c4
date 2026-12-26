@@ -1,0 +1,71 @@
+model {
+  operator = person 'Operator' {
+    description 'Writes the configuration and the CV. Reads the digest.'
+  }
+
+  cron = external 'cron' {
+    description 'Starts each run on a schedule.'
+  }
+  sites = external 'Sources' {
+    description 'Job boards and careers pages.'
+  }
+  claude = external 'Claude API' {
+    description 'Scores postings and selects job links.'
+  }
+  gmail = external 'Gmail' {
+    description 'SMTP server.'
+  }
+  telegram = external 'Telegram' {
+    description 'Bot API.'
+  }
+
+  monitor = system 'Job monitor' {
+    description 'Reads postings, compares them with the CV, and sends a digest.'
+
+    cli = module 'cli' {
+      description 'The command line and the control flow of one run.'
+    }
+    config = module 'config' {
+      description 'Loads the settings, the CV, and the secrets.'
+    }
+    sources = module 'sources' {
+      description 'Reads postings from job boards and HTML pages.'
+    }
+    matcher = module 'matcher' {
+      description 'Owns the scoring criteria. Calls Claude.'
+    }
+    storage = module 'store' {
+      description 'Keeps postings, scores, and delivery status.'
+    }
+    notify = module 'notify' {
+      description 'Writes and sends the digest.'
+    }
+    file = store 'postings.parquet' {
+      description 'The one durable store.'
+    }
+
+    cli -> config 'loads'
+    cli -> sources 'reads postings with'
+    cli -> matcher 'scores postings with'
+    cli -> storage 'records state in'
+    cli -> notify 'sends digests with'
+    storage -> file 'reads and writes'
+  }
+
+  operator -> monitor.config 'writes config.yaml and cv.md for'
+  cron -> monitor.cli 'starts'
+  monitor.sources -> sites 'reads' {
+    technology 'HTTPS'
+  }
+  monitor.matcher -> claude 'sends the CV and posting text to' {
+    technology 'HTTPS'
+  }
+  monitor.notify -> gmail 'sends the digest to' {
+    technology 'SMTP over TLS'
+  }
+  monitor.notify -> telegram 'sends the digest to' {
+    technology 'HTTPS'
+  }
+  gmail -> operator 'delivers the digest to'
+  telegram -> operator 'delivers the digest to'
+}

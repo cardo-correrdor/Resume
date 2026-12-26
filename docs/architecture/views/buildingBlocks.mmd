@@ -1,0 +1,36 @@
+---
+title: "Building blocks, level 1"
+---
+graph TB
+  Operator@{ icon: "fa:user", shape: rounded, label: "Operator" }
+  Cron@{ shape: rectangle, label: "cron" }
+  subgraph Monitor["`Job monitor`"]
+    Monitor.Cli@{ shape: rectangle, label: "cli" }
+    Monitor.Config@{ shape: rectangle, label: "config" }
+    Monitor.Sources@{ shape: rectangle, label: "sources" }
+    Monitor.Matcher@{ shape: rectangle, label: "matcher" }
+    Monitor.Storage@{ shape: rectangle, label: "store" }
+    Monitor.Notify@{ shape: rectangle, label: "notify" }
+    Monitor.File@{ shape: cylinder, label: "postings.parquet" }
+  end
+  Sites@{ shape: rectangle, label: "Sources" }
+  Claude@{ shape: rectangle, label: "Claude API" }
+  Gmail@{ shape: rectangle, label: "Gmail" }
+  Telegram@{ shape: rectangle, label: "Telegram" }
+  Operator -. "`writes config.yaml and cv.md for`" .-> Monitor.Config
+  Cron -. "`starts`" .-> Monitor.Cli
+  Monitor.Cli -. "`loads`" .-> Monitor.Config
+  Monitor.Cli -. "`reads postings with`" .-> Monitor.Sources
+  Monitor.Cli -. "`scores postings with`" .-> Monitor.Matcher
+  Monitor.Cli -. "`records state in`" .-> Monitor.Storage
+  Monitor.Cli -. "`sends digests with`" .-> Monitor.Notify
+  Monitor.Storage -. "`reads and writes`" .-> Monitor.File
+  Monitor.Sources -. "`reads`" .-> Sites
+  Monitor.Matcher -. "`sends the CV and posting text to`" .-> Claude
+  Monitor.Notify -. "`sends the digest to`" .-> Gmail
+  Monitor.Notify -. "`sends the digest to`" .-> Telegram
+  classDef muted fill:#64748b,stroke:#475569,color:#f8fafc
+  class Cron,Sites,Claude,Gmail,Telegram muted
+  classDef primary fill:#3b82f6,stroke:#2563eb,color:#eff6ff
+  class Monitor.Cli,Monitor.Config,Monitor.Sources,Monitor.Matcher,Monitor.Storage,Monitor.Notify,Monitor.File primary
+  linkStyle 0,1,2,3,4,5,6,7,8,9,10,11 stroke:#8D8D8D,stroke-dasharray:8 4

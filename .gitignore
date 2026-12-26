@@ -1,0 +1,12 @@
+# Private data. This repository is public.
+.env
+config.yaml
+cv.md
+data/
+*.log
+
+__pycache__/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/

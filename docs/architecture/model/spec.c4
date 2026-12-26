@@ -1,0 +1,19 @@
+specification {
+  element person {
+    style {
+      shape person
+    }
+  }
+  element system
+  element module
+  element store {
+    style {
+      shape cylinder
+    }
+  }
+  element external {
+    style {
+      color muted
+    }
+  }
+}

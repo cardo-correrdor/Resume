@@ -1,0 +1,24 @@
+---
+title: "Context"
+---
+graph TB
+  Gmail@{ shape: rectangle, label: "Gmail" }
+  Telegram@{ shape: rectangle, label: "Telegram" }
+  Cron@{ shape: rectangle, label: "cron" }
+  Operator@{ icon: "fa:user", shape: rounded, label: "Operator" }
+  Monitor@{ shape: rectangle, label: "Job monitor" }
+  Sites@{ shape: rectangle, label: "Sources" }
+  Claude@{ shape: rectangle, label: "Claude API" }
+  Operator -. "`writes config.yaml and cv.md for`" .-> Monitor
+  Gmail -. "`delivers the digest to`" .-> Operator
+  Telegram -. "`delivers the digest to`" .-> Operator
+  Cron -. "`starts`" .-> Monitor
+  Monitor -. "`reads`" .-> Sites
+  Monitor -. "`sends the CV and posting text to`" .-> Claude
+  Monitor -. "`sends the digest to`" .-> Gmail
+  Monitor -. "`sends the digest to`" .-> Telegram
+  classDef muted fill:#64748b,stroke:#475569,color:#f8fafc
+  class Gmail,Telegram,Cron,Sites,Claude muted
+  classDef primary fill:#3b82f6,stroke:#2563eb,color:#eff6ff
+  class Monitor primary
+  linkStyle 0,1,2,3,4,5,6,7 stroke:#8D8D8D,stroke-dasharray:8 4
