@@ -95,6 +95,29 @@ def test_html_listing_recognizes_board_postings_without_claude() -> None:
     assert [posting.url for posting in fetch_postings(source, http, fail)] == urls
 
 
+def test_portfolio_site_gives_the_title_and_the_company() -> None:
+    page = """<a href="/jobs/addi">Addi</a>
+      <a href="/jobs/addi/17fe--risk-manager">Risk Manager</a>
+      <a href="https://job-boards.greenhouse.io/addi/jobs/1">Apply</a>"""
+    url = "https://jobs.a16z.com/jobs?titlePrefix=risk"
+    [posting] = read(url, {url: httpx2.Response(200, text=page)}, slice(0))
+    assert (posting.source, posting.title) == ("Acme: addi", "Risk Manager")
+
+    page = '<a href="/companies/vouch/jobs/GUQ-risk-lead">Risk Lead</a><a href="/about">About</a>'
+    url = "https://www.ycombinator.com/jobs/role"
+    [posting] = read(url, {url: httpx2.Response(200, text=page)}, slice(0))
+    assert (posting.source, posting.title) == ("Acme: vouch", "Risk Lead")
+
+
+def test_empty_portfolio_search_is_not_a_problem() -> None:
+    url = "https://jobs.a16z.com/jobs?titlePrefix=credit"
+    empty = '<a href="/companies">Companies</a><p>18,140 jobs.</p><p>0<!-- --> <!-- -->jobs</p>'
+    assert read(url, {url: httpx2.Response(200, text=empty)}, slice(0)) == []
+    changed = '<a href="/companies">Companies</a><p>18,140 jobs.</p>'
+    with pytest.raises(SourceError, match="no postings"):
+        read(url, {url: httpx2.Response(200, text=changed)}, slice(0))
+
+
 def test_html_listing_without_postings_is_a_source_error() -> None:
     url = "https://acme.example/careers"
     with pytest.raises(SourceError, match="JavaScript"):

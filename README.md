@@ -59,8 +59,15 @@ This example starts a run at 07:00 from Monday to Friday. The computer must be o
 | URL | Method |
 |---|---|
 | Front page of a Greenhouse, Lever, or Ashby board | The public JSON interface. No Claude call is necessary to read the list. |
+| Search on [jobs.a16z.com](https://jobs.a16z.com/jobs) or role page on [ycombinator.com](https://www.ycombinator.com/jobs/role/all) | The monitor reads the list and the company names from the HTML. |
 | Careers page or search result page | The monitor finds links to Greenhouse, Lever, and Ashby postings. If there are none, Claude selects the job links. |
 | Page of one posting | The page itself |
+
+A search on jobs.a16z.com shows at most 25 postings. Write one source for each word, and limit the age so that fewer than 25 postings remain. This example finds titles with "risk" from the last 14 days:
+
+```text
+https://jobs.a16z.com/jobs?titlePrefix=risk&postedSince=P14D
+```
 
 These limits apply to HTML pages:
 

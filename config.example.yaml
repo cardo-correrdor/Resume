@@ -11,6 +11,9 @@ sources:
     url: https://jobs.lever.co/example
   - name: Example Ashby board
     url: https://jobs.ashbyhq.com/example
+  # At most 25 postings appear for each search. P14D means the last 14 days.
+  - name: a16z portfolio, operations
+    url: https://jobs.a16z.com/jobs?titlePrefix=operations&postedSince=P14D
   - name: Example careers page
     url: https://www.example.com/careers
 

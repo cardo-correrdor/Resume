@@ -25,6 +25,11 @@ BOARD_POSTING_URL = re.compile(
     r"|jobs\.ashbyhq\.com/[^/]+/[0-9a-f-]{36}"
     r")/?([?#].*)?"
 )
+# These sites list the postings of many companies. The URL names the company.
+PORTFOLIO_POSTING_URL = re.compile(
+    r"https://(jobs\.a16z\.com/jobs/(?P<a16z>[^/]+)/[^/]+--[^/]+"
+    r"|www\.ycombinator\.com/companies/(?P<yc>[^/]+)/jobs/[^/]+)"
+)
 TRACKING_PARAMETERS = {"gh_src", "lever-source", "ref", "source", "src"}
 
 
@@ -180,14 +185,38 @@ def _read_html_listing(
         return [Posting(source=source, title=title, url=url, description=_structured_text(job))]
 
     links = _page_links(soup, url)
-    # The URL of a posting on a known board has a fixed form, so Claude is not necessary.
-    board_links = [link for link in links if BOARD_POSTING_URL.fullmatch(link.url)]
-    picked = board_links or (pick_links(links) if links else [])
+    postings = _known_postings(source, links)
+    if postings:
+        return postings
+    if _says_no_results(url, soup):
+        return []
+    picked = pick_links(links) if links else []
     if not picked:
         raise SourceError(
             f"found no postings among {len(links)} links. The page possibly needs JavaScript."
         )
     return [Posting(source=source, title=link.text, url=link.url) for link in picked]
+
+
+def _known_postings(source: str, links: list[Link]) -> list[Posting]:
+    """Find postings by the fixed form of their URL, so Claude is not necessary."""
+    postings = []
+    for link in links:
+        # Portfolio sites put an "Apply" link to the board next to the link with the title.
+        has_title = link.text.lower() not in ("apply", "apply now")
+        portfolio = PORTFOLIO_POSTING_URL.fullmatch(link.url)
+        if has_title and portfolio:
+            company = portfolio["a16z"] or portfolio["yc"]
+            postings.append(Posting(f"{source}: {company}", link.text, link.url))
+        elif has_title and BOARD_POSTING_URL.fullmatch(link.url):
+            postings.append(Posting(source, link.text, link.url))
+    return postings
+
+
+def _says_no_results(url: str, soup: BeautifulSoup) -> bool:
+    """Tell an empty a16z search, which is normal, from a page that the monitor cannot read."""
+    is_a16z = urlsplit(url).hostname == "jobs.a16z.com"
+    return is_a16z and re.search(r"(?<![\d,])0 jobs\b", soup.get_text(" ", strip=True)) is not None
 
 
 def _page_links(soup: BeautifulSoup, base_url: str) -> list[Link]:
