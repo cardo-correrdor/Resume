@@ -7,5 +7,6 @@
 - Do not run `job-monitor run` or `job-monitor test-notify` without a request from the operator. They send external messages.
 - Use polars for tables. Do not add pandas.
 - Pin each new dependency to an exact version. Record the reason in an ADR.
+- Do not add `Co-Authored-By` or `Claude-Session` lines to commit messages or pull requests.
 - Run the commands in the "Development" section of `README.md` before each commit.
 - If you change the architecture model, generate the views again in the same commit.
