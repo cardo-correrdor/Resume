@@ -3,13 +3,9 @@
 Copy this file to cv.md. Git ignores cv.md, because this repository is public.
 The full text goes to the Claude API. Remove your address, telephone number, and other data that the comparison does not need.
 
-## Preferences
+## Target roles
 
-- Location: Berlin, or remote in the EU
-- Languages: English C1, German B1
-- Work permit: EU
-- Seniority: senior or lead
-- Not wanted: agencies, full-time office work
+Senior and lead roles in data engineering.
 
 ## Summary
 

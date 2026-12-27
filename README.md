@@ -25,7 +25,7 @@ Each run sends the text of `cv.md` and the text of the postings to the Claude AP
    chmod 600 .env
    ```
 
-3. Write your URLs in `config.yaml` and your CV in `cv.md`. Add your preferences to the CV, because they change the score.
+3. Write your URLs in `config.yaml` and your CV in `cv.md`. Add your target roles to the CV, because they change the score. The score ignores location, visa, and work permit.
 4. Create an API key in the [Claude Console](https://platform.claude.com/settings/keys). Write it in `.env` as `ANTHROPIC_API_KEY`.
 5. Turn on 2-Step Verification for your Google account. Then create an [app password](https://myaccount.google.com/apppasswords).
 6. Write your address and the app password in `.env`.

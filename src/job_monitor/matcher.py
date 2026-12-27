@@ -34,8 +34,9 @@ Rules:
 - Use only facts from the CV and from the posting. Do not assume a skill that the CV does not show.
 - Give more weight to stated requirements than to "nice to have" items.
 - Accept an equivalent skill, but name it as a gap if the posting requires the exact one.
-- If the CV states preferences (for example location, language, work permit, or salary) and the \
-posting conflicts with one of them, give at most 49 points and name the conflict as a gap.
+- Score only the scope of the role: its responsibilities, required skills, domain, and seniority.
+- Ignore location, remote or on-site work, work permit, visa, citizenship, and contract type. They \
+must not change the score, and they are not gaps.
 - If the text is not a job posting, or the posting is closed, give 0 points and say so.
 
 Write the summary as one or two short sentences to the candidate. Give at most four strengths and \
