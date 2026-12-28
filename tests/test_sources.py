@@ -109,18 +109,30 @@ def test_portfolio_site_gives_the_title_and_the_company() -> None:
     assert (posting.source, posting.title) == ("Acme: vouch", "Risk Lead")
 
 
-def test_google_search_gives_one_url_for_each_posting() -> None:
-    page = """<base href="https://www.google.com/about/careers/applications/">
-      <a href="./teams">Teams</a>
-      <a href="jobs/results/12-risk-manager?q=fraud" aria-label="Learn more about Risk Manager">
-      </a>"""
-    url = "https://www.google.com/about/careers/applications/jobs/results/?q=fraud"
-    [posting] = read(url, {url: httpx2.Response(200, text=page)}, slice(0))
+def test_google_careers_reads_the_feed() -> None:
+    xml = """<jobs><job><title>Risk Manager</title><url>https://careers.google.com/jobs/1/</url>
+      <description>&lt;p&gt;Manage &amp;amp; report&lt;/p&gt;</description>
+      <locations><location><city>Zurich</city><country>Switzerland</country></location>
+      <location><city>Dublin</city></location></locations></job></jobs>"""
+    feed = "https://www.google.com/about/careers/applications/jobs/feed.xml"
+    url = "https://www.google.com/about/careers/applications/jobs/results?hl=en-US"
+    [posting] = read(url, {feed: httpx2.Response(200, text=xml)})
     assert posting.title == "Risk Manager"
-    assert posting.url.endswith("/applications/jobs/results/12-risk-manager")
+    assert posting.location == "Zurich, Switzerland; Dublin"
+    assert posting.description == "Manage & report"
 
-    empty = '<a href="/teams">Teams</a><p>0 jobs matched</p>'
-    assert read(url, {url: httpx2.Response(200, text=empty)}, slice(0)) == []
+    for broken in ("<html>", "<jobs></jobs>", "<jobs><job><title>A</title></job></jobs>"):
+        with pytest.raises(SourceError, match="unexpected data"):
+            read(url, {feed: httpx2.Response(200, text=broken)})
+
+
+def test_hidden_link_labels_and_the_base_address() -> None:
+    page = """<base href="https://acme.example/careers/">
+      <a href="12-risk-manager" aria-label="Risk Manager"></a>"""
+    url = "https://acme.example/search?q=risk"
+    [posting] = read(url, {url: httpx2.Response(200, text=page)})
+    assert posting.title == "Risk Manager"
+    assert posting.url == "https://acme.example/careers/12-risk-manager"
 
 
 def test_empty_portfolio_search_is_not_a_problem() -> None:
