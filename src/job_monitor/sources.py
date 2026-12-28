@@ -25,6 +25,13 @@ BOARD_POSTING_URL = re.compile(
     r"|jobs\.ashbyhq\.com/[^/]+/[0-9a-f-]{36}"
     r")/?([?#].*)?"
 )
+# Google adds the search words to the URL. They are not part of the match, so a posting that two
+# searches find has one URL.
+GOOGLE_POSTING_URL = re.compile(
+    r"https://www\.google\.com/about/careers/applications/jobs/results/\d+[^?#]*"
+)
+# On these sites, "0 jobs" is the text of an empty search.
+SEARCH_HOSTS = {"jobs.a16z.com", "www.google.com"}
 # These sites list the postings of many companies. The URL names the company.
 PORTFOLIO_POSTING_URL = re.compile(
     r"https://(jobs\.a16z\.com/jobs/(?P<a16z>[^/]+)/[^/]+--[^/]+"
@@ -208,23 +215,30 @@ def _known_postings(source: str, links: list[Link]) -> list[Posting]:
         if has_title and portfolio:
             company = portfolio["a16z"] or portfolio["yc"]
             postings.append(Posting(f"{source}: {company}", link.text, link.url))
+        elif google := GOOGLE_POSTING_URL.match(link.url):
+            title = link.text.removeprefix("Learn more about ")
+            postings.append(Posting(source, title, google.group()))
         elif has_title and BOARD_POSTING_URL.fullmatch(link.url):
             postings.append(Posting(source, link.text, link.url))
     return postings
 
 
 def _says_no_results(url: str, soup: BeautifulSoup) -> bool:
-    """Tell an empty a16z search, which is normal, from a page that the monitor cannot read."""
-    is_a16z = urlsplit(url).hostname == "jobs.a16z.com"
-    return is_a16z and re.search(r"(?<![\d,])0 jobs\b", soup.get_text(" ", strip=True)) is not None
+    """Tell an empty search, which is normal, from a page that the monitor cannot read."""
+    is_search = urlsplit(url).hostname in SEARCH_HOSTS
+    return (
+        is_search and re.search(r"(?<![\d,])0 jobs\b", soup.get_text(" ", strip=True)) is not None
+    )
 
 
 def _page_links(soup: BeautifulSoup, base_url: str) -> list[Link]:
     links: dict[str, Link] = {}
+    base = soup.find("base", href=True)
+    link_base = urljoin(base_url, str(base["href"])) if base else base_url
     for anchor in soup.find_all("a", href=True):
-        text = anchor.get_text(" ", strip=True)
+        text = anchor.get_text(" ", strip=True) or str(anchor.get("aria-label") or "")
         try:
-            url = urljoin(base_url, str(anchor["href"]))
+            url = urljoin(link_base, str(anchor["href"]))
             is_web_link = urlsplit(url).scheme in ("http", "https")
         except ValueError:
             continue

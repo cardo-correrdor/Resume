@@ -60,6 +60,7 @@ This example starts a run at 07:00 from Monday to Friday. The computer must be o
 |---|---|
 | Front page of a Greenhouse, Lever, or Ashby board | The public JSON interface. No Claude call is necessary to read the list. |
 | Search on [jobs.a16z.com](https://jobs.a16z.com/jobs) or role page on [ycombinator.com](https://www.ycombinator.com/jobs/role/all) | The monitor reads the list and the company names from the HTML. |
+| Search on [Google Careers](https://www.google.com/about/careers/applications/jobs/results/) | The monitor reads the 20 postings of the first page. Add `sort_by=date` to the URL to get the newest postings. |
 | Careers page or search result page | The monitor finds links to Greenhouse, Lever, and Ashby postings. If there are none, Claude selects the job links. |
 | Page of one posting | The page itself |
 

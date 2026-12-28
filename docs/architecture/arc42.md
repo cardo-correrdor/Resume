@@ -64,7 +64,7 @@ The operator owns each risk.
 | A posting contains instructions for Claude and gets a false high score. | Claude has no tools. The output has a fixed schema. The operator reads each posting. |
 | Claude selects a wrong link. | The program accepts only links that the page contains. |
 | A careers page contains a link to a private network address. | The program sends only GET requests. It sends page text only to the Claude API. |
-| An a16z search has more than 25 postings. The monitor does not see the others. | The README tells the operator to limit the age of the postings. |
+| A search has more postings than its first page shows (25 for a16z, 20 for Google). The monitor does not see the others. The `robots.txt` file of Google forbids the next pages. | The README tells the operator to limit the age or to sort by date. |
 | The computer is off, or `.env` is not complete. Then no alert is possible. | The operator gets a digest after each run. A missing digest is the alert. |
 | The score quality has no measurement. | None. A set of postings with scores from the operator can close this gap. |
 | A job board changes its JSON interface. | The digest shows "unexpected data" for that source. |

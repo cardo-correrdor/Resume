@@ -109,6 +109,20 @@ def test_portfolio_site_gives_the_title_and_the_company() -> None:
     assert (posting.source, posting.title) == ("Acme: vouch", "Risk Lead")
 
 
+def test_google_search_gives_one_url_for_each_posting() -> None:
+    page = """<base href="https://www.google.com/about/careers/applications/">
+      <a href="./teams">Teams</a>
+      <a href="jobs/results/12-risk-manager?q=fraud" aria-label="Learn more about Risk Manager">
+      </a>"""
+    url = "https://www.google.com/about/careers/applications/jobs/results/?q=fraud"
+    [posting] = read(url, {url: httpx2.Response(200, text=page)}, slice(0))
+    assert posting.title == "Risk Manager"
+    assert posting.url.endswith("/applications/jobs/results/12-risk-manager")
+
+    empty = '<a href="/teams">Teams</a><p>0 jobs matched</p>'
+    assert read(url, {url: httpx2.Response(200, text=empty)}, slice(0)) == []
+
+
 def test_empty_portfolio_search_is_not_a_problem() -> None:
     url = "https://jobs.a16z.com/jobs?titlePrefix=credit"
     empty = '<a href="/companies">Companies</a><p>18,140 jobs.</p><p>0<!-- --> <!-- -->jobs</p>'
