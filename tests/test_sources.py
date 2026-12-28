@@ -109,6 +109,32 @@ def test_portfolio_site_gives_the_title_and_the_company() -> None:
     assert (posting.source, posting.title) == ("Acme: vouch", "Risk Lead")
 
 
+def test_google_careers_reads_the_feed() -> None:
+    xml = """<jobs><job><title>Risk Manager</title><url>https://careers.google.com/jobs/1/</url>
+      <description>&lt;p&gt;Manage &amp;amp; report&lt;/p&gt;</description>
+      <locations><location><city>Zurich</city><country>Switzerland</country></location>
+      <location><city>Dublin</city></location></locations></job></jobs>"""
+    feed = "https://www.google.com/about/careers/applications/jobs/feed.xml"
+    url = "https://www.google.com/about/careers/applications/jobs/results?hl=en-US"
+    [posting] = read(url, {feed: httpx2.Response(200, text=xml)})
+    assert posting.title == "Risk Manager"
+    assert posting.location == "Zurich, Switzerland; Dublin"
+    assert posting.description == "Manage & report"
+
+    for broken in ("<html>", "<jobs></jobs>", "<jobs><job><title>A</title></job></jobs>"):
+        with pytest.raises(SourceError, match="unexpected data"):
+            read(url, {feed: httpx2.Response(200, text=broken)})
+
+
+def test_hidden_link_labels_and_the_base_address() -> None:
+    page = """<base href="https://acme.example/careers/">
+      <a href="12-risk-manager" aria-label="Risk Manager"></a>"""
+    url = "https://acme.example/search?q=risk"
+    [posting] = read(url, {url: httpx2.Response(200, text=page)})
+    assert posting.title == "Risk Manager"
+    assert posting.url == "https://acme.example/careers/12-risk-manager"
+
+
 def test_empty_portfolio_search_is_not_a_problem() -> None:
     url = "https://jobs.a16z.com/jobs?titlePrefix=credit"
     empty = '<a href="/companies">Companies</a><p>18,140 jobs.</p><p>0<!-- --> <!-- -->jobs</p>'

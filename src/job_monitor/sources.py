@@ -1,6 +1,7 @@
 """Reads postings from job boards and from general web pages.
 
-Greenhouse, Lever, and Ashby have public JSON interfaces. All other URLs are read as HTML.
+Greenhouse, Lever, and Ashby have public JSON interfaces. Google has a public XML feed.
+All other URLs are read as HTML.
 """
 
 import hashlib
@@ -11,6 +12,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qsl, urldefrag, urlencode, urljoin, urlsplit, urlunsplit
+from xml.etree import ElementTree
 
 import httpx2
 from bs4 import BeautifulSoup
@@ -25,6 +27,7 @@ BOARD_POSTING_URL = re.compile(
     r"|jobs\.ashbyhq\.com/[^/]+/[0-9a-f-]{36}"
     r")/?([?#].*)?"
 )
+GOOGLE_CAREERS = "https://www.google.com/about/careers/applications/jobs"
 # These sites list the postings of many companies. The URL names the company.
 PORTFOLIO_POSTING_URL = re.compile(
     r"https://(jobs\.a16z\.com/jobs/(?P<a16z>[^/]+)/[^/]+--[^/]+"
@@ -87,8 +90,8 @@ def fetch_postings(source: Source, http: httpx2.Client, pick_links: LinkPicker) 
         return _read_html_listing(source.name, url, http, pick_links)
     api_url, parse = board
     try:
-        return list(parse(source.name, _get(http, api_url).json()))
-    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        return list(parse(source.name, _get(http, api_url)))
+    except (KeyError, TypeError, AttributeError, ValueError, ElementTree.ParseError) as error:
         raise SourceError(f"unexpected data from {api_url}: {error!r}") from error
 
 
@@ -106,11 +109,13 @@ def fetch_description(posting: Posting, http: httpx2.Client) -> str:
 
 # Job boards with a JSON interface
 
-BoardParser = Callable[[str, Any], Iterator[Posting]]
+BoardParser = Callable[[str, httpx2.Response], Iterator[Posting]]
 
 
 def _match_board(url: str) -> tuple[str, BoardParser] | None:
     """Return the interface URL and its parser if the URL is the front page of a known board."""
+    if url.startswith(f"{GOOGLE_CAREERS}/results"):
+        return f"{GOOGLE_CAREERS}/feed.xml", _parse_google
     parts = urlsplit(url)
     host = (parts.hostname or "").lower()
     segments = [segment for segment in parts.path.split("/") if segment]
@@ -130,8 +135,8 @@ def _match_board(url: str) -> tuple[str, BoardParser] | None:
     return None
 
 
-def _parse_greenhouse(source: str, data: Any) -> Iterator[Posting]:
-    for job in data["jobs"]:
+def _parse_greenhouse(source: str, response: httpx2.Response) -> Iterator[Posting]:
+    for job in response.json()["jobs"]:
         yield Posting(
             source=source,
             title=job["title"],
@@ -142,8 +147,8 @@ def _parse_greenhouse(source: str, data: Any) -> Iterator[Posting]:
         )
 
 
-def _parse_lever(source: str, data: Any) -> Iterator[Posting]:
-    for job in data:
+def _parse_lever(source: str, response: httpx2.Response) -> Iterator[Posting]:
+    for job in response.json():
         lists = [
             f"{part['text']}\n{_html_to_text(part['content'])}" for part in job.get("lists") or []
         ]
@@ -157,8 +162,8 @@ def _parse_lever(source: str, data: Any) -> Iterator[Posting]:
         )
 
 
-def _parse_ashby(source: str, data: Any) -> Iterator[Posting]:
-    for job in data["jobs"]:
+def _parse_ashby(source: str, response: httpx2.Response) -> Iterator[Posting]:
+    for job in response.json()["jobs"]:
         if not job.get("isListed", True):
             continue
         yield Posting(
@@ -168,6 +173,32 @@ def _parse_ashby(source: str, data: Any) -> Iterator[Posting]:
             location=job.get("location") or "",
             description=job.get("descriptionPlain") or "",
         )
+
+
+def _parse_google(source: str, response: httpx2.Response) -> Iterator[Posting]:
+    """Read the feed of all open postings. It ignores the search words in the source URL."""
+    jobs = ElementTree.fromstring(response.content).findall("job")
+    if not jobs:
+        raise ValueError("the feed has no jobs")
+    for job in jobs:
+        locations = [
+            ", ".join(part.strip() for part in location.itertext() if part.strip())
+            for location in job.iterfind("locations/location")
+        ]
+        yield Posting(
+            source=source,
+            title=_required_text(job, "title"),
+            url=_required_text(job, "url"),
+            location="; ".join(locations),
+            description=_html_to_text(_required_text(job, "description")),
+        )
+
+
+def _required_text(element: ElementTree.Element, name: str) -> str:
+    text = element.findtext(name)
+    if not text:
+        raise ValueError(f"a job has no {name}")
+    return text
 
 
 # HTML pages
@@ -221,10 +252,12 @@ def _says_no_results(url: str, soup: BeautifulSoup) -> bool:
 
 def _page_links(soup: BeautifulSoup, base_url: str) -> list[Link]:
     links: dict[str, Link] = {}
+    base = soup.find("base", href=True)
+    link_base = urljoin(base_url, str(base["href"])) if base else base_url
     for anchor in soup.find_all("a", href=True):
-        text = anchor.get_text(" ", strip=True)
+        text = anchor.get_text(" ", strip=True) or str(anchor.get("aria-label") or "")
         try:
-            url = urljoin(base_url, str(anchor["href"]))
+            url = urljoin(link_base, str(anchor["href"]))
             is_web_link = urlsplit(url).scheme in ("http", "https")
         except ValueError:
             continue

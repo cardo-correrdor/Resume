@@ -17,7 +17,7 @@ View: [Context](views/index.mmd)
 
 | External system | Data out | Data in |
 |---|---|---|
-| Sources | HTTP GET requests | Postings, as JSON or HTML |
+| Sources | HTTP GET requests | Postings, as JSON, XML, or HTML |
 | Claude API | The CV, the text of postings, the links of careers pages | Scores, reasons, link numbers |
 | Gmail | The digest, to the address of the operator | Delivery status |
 | Telegram | The digest, to the chat of the operator | Delivery status |
